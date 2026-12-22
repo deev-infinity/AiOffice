@@ -402,6 +402,77 @@
       cursor: not-allowed;
     }
 
+    .actions-buttons {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-pipeline {
+      background: var(--accent-soft);
+      color: #c7d2fe;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .btn-pipeline:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.24);
+      border-color: rgba(99, 102, 241, 0.7);
+      color: #e0e7ff;
+    }
+
+    .btn-pipeline:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-card {
+      background: #121822;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 13px 15px;
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #c7d2fe;
+    }
+
+    .step-body {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 13.5px;
+      line-height: 1.62;
+      color: var(--text);
+    }
+
     .btn-secondary {
       background: var(--surface-input);
       color: var(--text);
@@ -667,9 +738,14 @@
           placeholder="Опишите задачу, например: «Предложи 3 типа компаний в США, которым нужен сайт или AI-автоматизация»"
         ></textarea>
         <div class="actions">
-          <button id="sendBtn" class="btn-primary" type="button" disabled>
-            Отправить задачу
-          </button>
+          <div class="actions-buttons">
+            <button id="sendBtn" class="btn-primary" type="button" disabled>
+              Отправить задачу
+            </button>
+            <button id="pipelineBtn" class="btn-pipeline" type="button" disabled>
+              Запустить конвейер (Скаут → Копирайтер → Аудитор)
+            </button>
+          </div>
           <div id="loadingIndicator" class="loading-row hidden" aria-live="polite">
             <span class="spinner"></span>
             <span id="loadingText">Генерация ответа… 0 с</span>
@@ -735,6 +811,7 @@
       globalError: document.getElementById("globalError"),
       taskInput: document.getElementById("taskInput"),
       sendBtn: document.getElementById("sendBtn"),
+      pipelineBtn: document.getElementById("pipelineBtn"),
       loadingIndicator: document.getElementById("loadingIndicator"),
       loadingText: document.getElementById("loadingText"),
       elapsedBadge: document.getElementById("elapsedBadge"),
@@ -775,6 +852,7 @@
 
     function updateSendButtonState() {
       el.sendBtn.disabled = state.isRunning || !state.selectedAgentId || !state.apiOnline;
+      el.pipelineBtn.disabled = state.isRunning || !state.apiOnline;
     }
 
     function selectAgent(agentId) {
@@ -838,7 +916,7 @@
       });
     }
 
-    function setRunning(running) {
+    function setRunning(running, label = "Генерация ответа…") {
       state.isRunning = running;
       el.taskInput.disabled = running;
       el.refreshBtn.disabled = running;
@@ -849,13 +927,13 @@
 
       if (running) {
         state.startedAt = Date.now();
-        el.loadingText.textContent = "Генерация ответа… 0 с";
+        el.loadingText.textContent = `${label} 0 с`;
         el.loadingIndicator.classList.remove("hidden");
         el.elapsedBadge.classList.add("hidden");
         if (state.timerId) clearInterval(state.timerId);
         state.timerId = setInterval(() => {
           const seconds = Math.floor((Date.now() - state.startedAt) / 1000);
-          el.loadingText.textContent = `Генерация ответа… ${seconds} с`;
+          el.loadingText.textContent = `${label} ${seconds} с`;
         }, 1000);
       } else {
         if (state.timerId) {
@@ -871,6 +949,52 @@
       el.outputBox.textContent = text;
       el.outputBox.classList.toggle("empty", isEmpty);
       el.copyBtn.disabled = isEmpty || !text;
+    }
+
+    function setPipelineOutput(steps, combinedText) {
+      state.lastResult = combinedText || "";
+      el.outputBox.textContent = "";
+      el.outputBox.classList.remove("empty");
+
+      if (!Array.isArray(steps) || !steps.length) {
+        setOutput(combinedText || "Конвейер вернул пустой результат.", !combinedText);
+        return;
+      }
+
+      const list = document.createElement("div");
+      list.className = "step-list";
+
+      steps.forEach((step, index) => {
+        const card = document.createElement("div");
+        card.className = "step-card";
+
+        const header = document.createElement("div");
+        header.className = "step-header";
+
+        const title = document.createElement("div");
+        title.className = "step-title";
+        title.textContent = `Шаг ${index + 1} · ${step.agent_name || step.agent || "Агент"}`;
+
+        header.appendChild(title);
+
+        if (typeof step.duration_sec === "number") {
+          const dur = document.createElement("span");
+          dur.className = "elapsed-badge";
+          dur.textContent = `${step.duration_sec.toFixed(1)} с`;
+          header.appendChild(dur);
+        }
+
+        const body = document.createElement("div");
+        body.className = "step-body";
+        body.textContent = step.result || "Пустой ответ.";
+
+        card.appendChild(header);
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+
+      el.outputBox.appendChild(list);
+      el.copyBtn.disabled = !state.lastResult;
     }
 
     async function checkHealth() {
@@ -937,12 +1061,21 @@
       if (!item || state.isRunning) return;
       clearError();
       state.selectedHistoryId = item.id;
-      if (item.agent) {
+      if (item.agent === "pipeline") {
+        el.selectedName.textContent = item.agent_name || "Конвейер";
+        el.selectedId.textContent = "pipeline";
+        el.selectedId.classList.remove("hidden");
+        el.selectedRole.textContent = "Последовательный запуск цепочки агентов с передачей контекста между этапами.";
+      } else if (item.agent) {
         selectAgent(item.agent);
       }
       el.taskInput.value = item.task || "";
       const resultText = typeof item.result === "string" ? item.result : "";
-      setOutput(resultText || "Пустой ответ.", !resultText);
+      if (item.agent === "pipeline" && Array.isArray(item.steps) && item.steps.length) {
+        setPipelineOutput(item.steps, resultText);
+      } else {
+        setOutput(resultText || "Пустой ответ.", !resultText);
+      }
       if (typeof item.duration_sec === "number") {
         el.elapsedBadge.textContent = `${item.duration_sec.toFixed(1)} с`;
         el.elapsedBadge.classList.remove("hidden");
@@ -1181,7 +1314,71 @@
       }, 1600);
     }
 
+    async function runPipeline() {
+      if (state.isRunning) return;
+      clearError();
+
+      const task = el.taskInput.value.trim();
+      if (!task) {
+        showError("Введите текст задачи перед запуском конвейера.");
+        el.taskInput.focus();
+        return;
+      }
+
+      setRunning(true, "Цепочка из 3 агентов (Скаут → Копирайтер → Аудитор)…");
+      setOutput(
+        "Выполняется цепочка из 3 агентов (Скаут → Копирайтер → Аудитор). Это может занять 2–4 минуты.",
+        true
+      );
+
+      try {
+        const res = await fetch(`${API_BASE}/pipeline`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task,
+            agents: ["scout", "copywriter", "auditor"],
+          }),
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_parseErr) {
+          data = null;
+        }
+
+        if (!res.ok) {
+          const detail = data && data.detail ? data.detail : `HTTP ${res.status}`;
+          throw new Error(detail);
+        }
+
+        const elapsed =
+          typeof data?.duration_sec === "number"
+            ? data.duration_sec.toFixed(1)
+            : ((Date.now() - state.startedAt) / 1000).toFixed(1);
+        const resultText = data && typeof data.result === "string" ? data.result : "";
+        setPipelineOutput(data?.steps || [], resultText);
+        el.elapsedBadge.textContent = `${elapsed} с`;
+        el.elapsedBadge.classList.remove("hidden");
+        state.selectedHistoryId = data && data.id ? data.id : null;
+        await loadHistory();
+      } catch (err) {
+        const msg = err && err.message ? err.message : "неизвестная ошибка";
+        if (err instanceof TypeError) {
+          setApiStatus("offline", "API недоступен");
+          showError("Потеряна связь с локальным API-сервером AiOffice.", true);
+        } else {
+          showError(`Ошибка при выполнении конвейера: ${msg}`);
+        }
+        setOutput("Не удалось выполнить конвейер. Проверьте сообщение об ошибке выше.", true);
+      } finally {
+        setRunning(false);
+      }
+    }
+
     el.sendBtn.addEventListener("click", sendTask);
+    el.pipelineBtn.addEventListener("click", runPipeline);
     el.copyBtn.addEventListener("click", copyResult);
     el.refreshBtn.addEventListener("click", initialize);
     el.refreshHistoryBtn.addEventListener("click", loadHistory);
