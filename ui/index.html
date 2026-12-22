@@ -476,6 +476,168 @@
       cursor: not-allowed;
     }
 
+    /* Pipeline builder */
+    .pipeline-config {
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pipeline-config-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pipeline-config-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .preset-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.65);
+      color: #c7d2fe;
+    }
+
+    .preset-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .pipeline-steps-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pipeline-step-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 7px 4px 9px;
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .pipeline-step-num {
+      color: #a5b4fc;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pipeline-arrow {
+      color: var(--text-muted);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .chip-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      margin-left: 2px;
+    }
+
+    .chip-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11.5px;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .chip-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .chip-btn.remove:hover:not(:disabled) {
+      background: var(--err-bg);
+      color: #fca5a5;
+    }
+
+    .chip-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .pipeline-add-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pipeline-select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+      min-width: 210px;
+    }
+
+    .pipeline-select:focus {
+      border-color: var(--accent);
+    }
+
+    .pipeline-select:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .pipeline-hint {
+      font-size: 12px;
+      color: #fbbf24;
+    }
+
     .step-list {
       display: flex;
       flex-direction: column;
@@ -957,6 +1119,24 @@
           id="taskInput"
           placeholder="Опишите задачу, например: «Предложи 3 типа компаний в США, которым нужен сайт или AI-автоматизация»"
         ></textarea>
+
+        <div class="pipeline-config">
+          <div class="pipeline-config-top">
+            <span class="pipeline-config-title">Настройка конвейера</span>
+            <div id="pipelinePresets" class="preset-group"></div>
+          </div>
+          <div id="pipelineStepsList" class="pipeline-steps-row"></div>
+          <div class="pipeline-add-row">
+            <select id="pipelineAddSelect" class="pipeline-select" aria-label="Выберите агента для добавления в конвейер"></select>
+            <button id="pipelineAddBtn" class="btn-secondary" type="button">
+              Добавить шаг
+            </button>
+            <span id="pipelineEmptyHint" class="pipeline-hint hidden">
+              Добавьте хотя бы один шаг в конвейер.
+            </span>
+          </div>
+        </div>
+
         <div class="actions">
           <div class="actions-buttons">
             <button id="sendBtn" class="btn-primary" type="button" disabled>
@@ -1045,11 +1225,18 @@
   <script>
     const API_BASE = "http://127.0.0.1:8000";
 
+    const PIPELINE_PRESETS = [
+      { id: "leads", label: "Лиды и КП", agents: ["scout", "copywriter", "auditor"] },
+      { id: "idea", label: "Идея и запуск", agents: ["trend_analyst", "designer", "developer"] },
+      { id: "code", label: "Код и ревью", agents: ["developer", "auditor"] },
+    ];
+
     const state = {
       agents: [],
       history: [],
       selectedAgentId: null,
       selectedHistoryId: null,
+      pipelineAgents: [...PIPELINE_PRESETS[0].agents],
       isRunning: false,
       timerId: null,
       startedAt: 0,
@@ -1068,6 +1255,11 @@
       selectedRole: document.getElementById("selectedRole"),
       globalError: document.getElementById("globalError"),
       taskInput: document.getElementById("taskInput"),
+      pipelinePresets: document.getElementById("pipelinePresets"),
+      pipelineStepsList: document.getElementById("pipelineStepsList"),
+      pipelineAddSelect: document.getElementById("pipelineAddSelect"),
+      pipelineAddBtn: document.getElementById("pipelineAddBtn"),
+      pipelineEmptyHint: document.getElementById("pipelineEmptyHint"),
       sendBtn: document.getElementById("sendBtn"),
       pipelineBtn: document.getElementById("pipelineBtn"),
       loadingIndicator: document.getElementById("loadingIndicator"),
@@ -1119,9 +1311,168 @@
       updateSendButtonState();
     }
 
+    function getAgentName(agentId) {
+      const found = state.agents.find((a) => a.id === agentId);
+      return found ? found.name : agentId;
+    }
+
+    function pluralizeWord(count, one, few, many) {
+      const mod100 = count % 100;
+      const mod10 = count % 10;
+      if (mod100 >= 11 && mod100 <= 14) return many;
+      if (mod10 === 1) return one;
+      if (mod10 >= 2 && mod10 <= 4) return few;
+      return many;
+    }
+
+    function arraysEqual(a, b) {
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      return a.every((val, idx) => val === b[idx]);
+    }
+
+    function renderPipelinePresets() {
+      el.pipelinePresets.textContent = "";
+      PIPELINE_PRESETS.forEach((preset) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "preset-btn";
+        btn.textContent = preset.label;
+        btn.disabled = state.isRunning;
+        if (arraysEqual(state.pipelineAgents, preset.agents)) {
+          btn.classList.add("active");
+        }
+        btn.addEventListener("click", () => {
+          state.pipelineAgents = [...preset.agents];
+          renderPipelineBuilder();
+        });
+        el.pipelinePresets.appendChild(btn);
+      });
+    }
+
+    function renderPipelineSelect() {
+      const prev = el.pipelineAddSelect.value;
+      el.pipelineAddSelect.textContent = "";
+      state.agents.forEach((agent) => {
+        const option = document.createElement("option");
+        option.value = agent.id;
+        option.textContent = agent.name;
+        el.pipelineAddSelect.appendChild(option);
+      });
+      if (prev && state.agents.some((a) => a.id === prev)) {
+        el.pipelineAddSelect.value = prev;
+      }
+      el.pipelineAddSelect.disabled = state.isRunning || !state.agents.length;
+      el.pipelineAddBtn.disabled = state.isRunning || !state.agents.length;
+    }
+
+    function renderPipelineBuilder() {
+      renderPipelinePresets();
+      renderPipelineSelect();
+
+      el.pipelineStepsList.textContent = "";
+      const count = state.pipelineAgents.length;
+      el.pipelineEmptyHint.classList.toggle("hidden", count > 0);
+
+      state.pipelineAgents.forEach((agentId, index) => {
+        if (index > 0) {
+          const arrow = document.createElement("span");
+          arrow.className = "pipeline-arrow";
+          arrow.textContent = "→";
+          el.pipelineStepsList.appendChild(arrow);
+        }
+
+        const chip = document.createElement("div");
+        chip.className = "pipeline-step-chip";
+
+        const num = document.createElement("span");
+        num.className = "pipeline-step-num";
+        num.textContent = String(index + 1);
+
+        const name = document.createElement("span");
+        name.textContent = getAgentName(agentId);
+
+        const actions = document.createElement("span");
+        actions.className = "chip-actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "chip-btn";
+        upBtn.title = "Переместить выше";
+        upBtn.textContent = "↑";
+        upBtn.disabled = state.isRunning || index === 0;
+        upBtn.addEventListener("click", () => movePipelineStep(index, -1));
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "chip-btn";
+        downBtn.title = "Переместить ниже";
+        downBtn.textContent = "↓";
+        downBtn.disabled = state.isRunning || index === count - 1;
+        downBtn.addEventListener("click", () => movePipelineStep(index, 1));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "chip-btn remove";
+        delBtn.title = "Убрать шаг";
+        delBtn.textContent = "×";
+        delBtn.disabled = state.isRunning;
+        delBtn.addEventListener("click", () => removePipelineStep(index));
+
+        actions.appendChild(upBtn);
+        actions.appendChild(downBtn);
+        actions.appendChild(delBtn);
+
+        chip.appendChild(num);
+        chip.appendChild(name);
+        chip.appendChild(actions);
+        el.pipelineStepsList.appendChild(chip);
+      });
+
+      updateSendButtonState();
+    }
+
+    function addPipelineStep() {
+      const agentId = el.pipelineAddSelect.value;
+      if (!agentId || state.isRunning) return;
+      state.pipelineAgents.push(agentId);
+      renderPipelineBuilder();
+    }
+
+    function movePipelineStep(index, delta) {
+      const target = index + delta;
+      if (state.isRunning || target < 0 || target >= state.pipelineAgents.length) return;
+      const copy = [...state.pipelineAgents];
+      const temp = copy[index];
+      copy[index] = copy[target];
+      copy[target] = temp;
+      state.pipelineAgents = copy;
+      renderPipelineBuilder();
+    }
+
+    function removePipelineStep(index) {
+      if (state.isRunning) return;
+      state.pipelineAgents = state.pipelineAgents.filter((_id, idx) => idx !== index);
+      renderPipelineBuilder();
+    }
+
     function updateSendButtonState() {
+      const pipelineCount = state.pipelineAgents.length;
       el.sendBtn.disabled = state.isRunning || !state.selectedAgentId || !state.apiOnline;
-      el.pipelineBtn.disabled = state.isRunning || !state.apiOnline;
+      el.pipelineBtn.disabled = state.isRunning || !state.apiOnline || pipelineCount === 0;
+
+      if (pipelineCount === 0) {
+        el.pipelineBtn.textContent = "Запустить конвейер (выберите шаги)";
+        el.pipelineBtn.title = "Добавьте хотя бы один шаг в конвейер.";
+      } else {
+        const names = state.pipelineAgents.map(getAgentName);
+        const fullChain = names.join(" → ");
+        const stepWord = pluralizeWord(pipelineCount, "шаг", "шага", "шагов");
+        el.pipelineBtn.textContent =
+          pipelineCount <= 4
+            ? `Запустить конвейер (${fullChain})`
+            : `Запустить конвейер (${pipelineCount} ${stepWord})`;
+        el.pipelineBtn.title = fullChain;
+      }
     }
 
     function selectAgent(agentId) {
@@ -1192,7 +1543,7 @@
       el.agentsList.querySelectorAll(".agent-item").forEach((btn) => {
         btn.disabled = running;
       });
-      updateSendButtonState();
+      renderPipelineBuilder();
 
       if (running) {
         state.startedAt = Date.now();
@@ -1523,6 +1874,7 @@
         }
         state.agents = data;
         renderAgents();
+        renderPipelineBuilder();
         if (state.agents.length) {
           const exists = state.agents.some((a) => a.id === state.selectedAgentId);
           selectAgent(exists ? state.selectedAgentId : state.agents[0].id);
@@ -1531,6 +1883,7 @@
       } catch (err) {
         state.agents = [];
         renderAgents();
+        renderPipelineBuilder();
         showError(
           `Не удалось загрузить список агентов (${err.message || "нет связи с сервером"}).`,
           true
@@ -1840,6 +2193,11 @@
       if (state.isRunning) return;
       clearError();
 
+      if (!state.pipelineAgents.length) {
+        showError("Добавьте хотя бы один шаг в конвейер перед запуском.");
+        return;
+      }
+
       const task = el.taskInput.value.trim();
       if (!task) {
         showError("Введите текст задачи перед запуском конвейера.");
@@ -1847,11 +2205,14 @@
         return;
       }
 
-      setRunning(true, "Цепочка из 3 агентов (Скаут → Копирайтер → Аудитор)…");
-      setOutput(
-        "Выполняется цепочка из 3 агентов (Скаут → Копирайтер → Аудитор). Это может занять 2–4 минуты.",
-        true
-      );
+      const selectedIds = [...state.pipelineAgents];
+      const namesJoined = selectedIds.map(getAgentName).join(" → ");
+      const count = selectedIds.length;
+      const agentWord = pluralizeWord(count, "агента", "агентов", "агентов");
+      const label = `Выполняется цепочка из ${count} ${agentWord} (${namesJoined})…`;
+
+      setRunning(true, label);
+      setOutput(`${label} Это может занять несколько минут.`, true);
 
       try {
         const res = await fetch(`${API_BASE}/pipeline`, {
@@ -1859,7 +2220,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             task,
-            agents: ["scout", "copywriter", "auditor"],
+            agents: selectedIds,
           }),
         });
 
@@ -1886,7 +2247,7 @@
         if (resultText) {
           setCurrentExport({
             agent: data?.agent || "pipeline",
-            agent_name: data?.agent_name || "Конвейер: Скаут → Копирайтер → Аудитор",
+            agent_name: data?.agent_name || `Конвейер: ${namesJoined}`,
             timestamp: data?.timestamp || new Date().toISOString(),
             duration_sec: elapsedValue,
             task: data?.task || task,
@@ -2037,7 +2398,9 @@
     }
 
     el.sendBtn.addEventListener("click", sendTask);
+    el.pipelineAddBtn.addEventListener("click", addPipelineStep);
     el.pipelineBtn.addEventListener("click", runPipeline);
+    renderPipelineBuilder();
     el.expandBtn.addEventListener("click", openOutputModal);
     el.copyBtn.addEventListener("click", () => copyResult(el.copyBtn));
     el.exportMdBtn.addEventListener("click", () => downloadExport("md"));
