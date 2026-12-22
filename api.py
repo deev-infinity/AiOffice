@@ -1,5 +1,11 @@
 """Локальный FastAPI-сервер для управления командой AI-агентов AiOffice."""
 
+from datetime import datetime
+from pathlib import Path
+import json
+import threading
+import time
+import uuid
 from typing import Callable
 
 from fastapi import FastAPI, HTTPException
@@ -16,6 +22,31 @@ from agents import (
     scout,
     trend_analyst,
 )
+
+DATA_DIR = Path(__file__).resolve().parent / "data"
+HISTORY_FILE = DATA_DIR / "history.json"
+HISTORY_LOCK = threading.Lock()
+
+
+def _load_history() -> list[dict[str, object]]:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not HISTORY_FILE.exists():
+        return []
+    raw = HISTORY_FILE.read_text(encoding="utf-8").strip()
+    if not raw:
+        return []
+    data = json.loads(raw)
+    return data if isinstance(data, list) else []
+
+
+def _save_history(items: list[dict[str, object]]) -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    tmp_file = HISTORY_FILE.with_suffix(".tmp")
+    tmp_file.write_text(
+        json.dumps(items, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    tmp_file.replace(HISTORY_FILE)
 
 
 def _extract_role(module) -> str:
@@ -80,7 +111,7 @@ def list_agents() -> list[dict[str, str]]:
 
 
 @app.post("/run")
-def run_agent(payload: RunRequest) -> dict[str, str]:
+def run_agent(payload: RunRequest) -> dict[str, object]:
     agent_id = payload.agent.strip()
     task = payload.task.strip()
     if not task:
@@ -98,9 +129,44 @@ def run_agent(payload: RunRequest) -> dict[str, str]:
         )
 
     runner: Callable[[str], str] = entry["run"]  # type: ignore[assignment]
+    started = time.perf_counter()
     result = runner(task)
-    return {
+    duration_sec = round(time.perf_counter() - started, 2)
+
+    record: dict[str, object] = {
+        "id": uuid.uuid4().hex,
+        "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
         "agent": agent_id,
+        "agent_name": str(entry["name"]),
         "task": task,
         "result": result,
+        "duration_sec": duration_sec,
     }
+
+    with HISTORY_LOCK:
+        history = _load_history()
+        history.insert(0, record)
+        _save_history(history)
+
+    return record
+
+
+@app.get("/history")
+def get_history() -> list[dict[str, object]]:
+    with HISTORY_LOCK:
+        return _load_history()
+
+
+@app.delete("/history/{item_id}")
+def delete_history_item(item_id: str) -> dict[str, str]:
+    with HISTORY_LOCK:
+        history = _load_history()
+        new_history = [item for item in history if str(item.get("id")) != item_id]
+        if len(new_history) == len(history):
+            raise HTTPException(
+                status_code=404,
+                detail=f"Запись истории '{item_id}' не найдена.",
+            )
+        _save_history(new_history)
+
+    return {"status": "deleted", "id": item_id}
