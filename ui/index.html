@@ -36,19 +36,55 @@
     html, body {
       margin: 0;
       padding: 0;
-      height: 100%;
+      min-height: 100%;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font);
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #344156 #0d1117;
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    /* Dark custom scrollbars */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #344156 transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 9px;
+      height: 9px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: rgba(13, 17, 23, 0.55);
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: #2e394b;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: #43526a;
+      background-clip: content-box;
     }
 
     .app {
       display: grid;
       grid-template-columns: 300px minmax(0, 1fr);
       min-height: 100vh;
+      align-items: start;
     }
 
     /* Sidebar */
@@ -59,6 +95,10 @@
       flex-direction: column;
       padding: 18px 14px;
       gap: 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
     }
 
     .brand {
@@ -466,11 +506,21 @@
     }
 
     .step-body {
-      white-space: pre-wrap;
       word-wrap: break-word;
+      overflow-wrap: anywhere;
       font-size: 13.5px;
       line-height: 1.62;
       color: var(--text);
+      max-height: 45vh;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .output-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
 
     .btn-secondary {
@@ -545,20 +595,187 @@
       border-radius: var(--radius-sm);
       padding: 16px 18px;
       min-height: 180px;
-      white-space: pre-wrap;
+      max-height: 60vh;
+      overflow-y: auto;
+      resize: vertical;
       word-wrap: break-word;
+      overflow-wrap: anywhere;
       font-size: 14px;
       line-height: 1.65;
       color: var(--text);
     }
 
     .output-box.empty {
+      white-space: pre-wrap;
       color: var(--text-muted);
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
       font-size: 13.5px;
+      resize: none;
+    }
+
+    /* Rendered Markdown styles */
+    .md-content > :first-child {
+      margin-top: 0;
+    }
+
+    .md-content > :last-child {
+      margin-bottom: 0;
+    }
+
+    .md-h1, .md-h2, .md-h3, .md-h4 {
+      color: #f0f6fc;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 18px 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .md-h1 {
+      font-size: 19px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .md-h2 {
+      font-size: 16.5px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(37, 47, 63, 0.7);
+    }
+
+    .md-h3 {
+      font-size: 15px;
+      color: #c7d2fe;
+    }
+
+    .md-h4 {
+      font-size: 14px;
+      color: #dbe4f0;
+    }
+
+    .md-p {
+      margin: 0 0 10px;
+    }
+
+    .md-list {
+      margin: 6px 0 12px;
+      padding-left: 22px;
+    }
+
+    .md-list li {
+      margin: 4px 0;
+    }
+
+    .md-link {
+      color: #818cf8;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      word-break: break-word;
+    }
+
+    .md-link:hover {
+      color: #a5b4fc;
+    }
+
+    .md-inline-code {
+      font-family: var(--mono);
+      font-size: 0.9em;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      color: #dbe4f0;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .md-pre {
+      background: #090d13;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin: 10px 0 14px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e6edf3;
+    }
+
+    .md-pre code {
+      font-family: inherit;
+      white-space: pre;
+    }
+
+    .md-hr {
+      border: none;
+      border-top: 1px solid var(--border-strong);
+      margin: 14px 0;
+    }
+
+    /* Fullscreen Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(5, 8, 13, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-dialog {
+      width: min(1160px, 100%);
+      height: min(92vh, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px 24px;
+      background: var(--surface-input);
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .modal-body .step-body {
+      max-height: none;
+      overflow-y: visible;
     }
 
     .elapsed-badge {
@@ -677,6 +894,9 @@
       .sidebar {
         border-right: none;
         border-bottom: 1px solid var(--border);
+        position: static;
+        height: auto;
+        overflow-y: visible;
       }
 
       .agents-list {
@@ -759,9 +979,20 @@
             <span>Ответ</span>
             <span id="elapsedBadge" class="elapsed-badge hidden"></span>
           </div>
-          <button id="copyBtn" class="btn-secondary" type="button" disabled>
-            Копировать
-          </button>
+          <div class="output-actions">
+            <button id="expandBtn" class="btn-secondary" type="button" disabled>
+              Развернуть
+            </button>
+            <button id="copyBtn" class="btn-secondary" type="button" disabled>
+              Копировать
+            </button>
+            <button id="exportMdBtn" class="btn-secondary" type="button" disabled>
+              Скачать .md
+            </button>
+            <button id="exportTxtBtn" class="btn-secondary" type="button" disabled>
+              Скачать .txt
+            </button>
+          </div>
         </div>
         <div id="outputBox" class="output-box empty">
           Здесь появится результат работы выбранного агента.
@@ -785,6 +1016,32 @@
     </main>
   </div>
 
+  <div id="outputModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span id="modalTitle" class="modal-title">Ответ</span>
+          <span id="modalElapsed" class="elapsed-badge hidden"></span>
+        </div>
+        <div class="output-actions">
+          <button id="modalCopyBtn" class="btn-secondary" type="button">
+            Копировать
+          </button>
+          <button id="modalExportMdBtn" class="btn-secondary" type="button">
+            Скачать .md
+          </button>
+          <button id="modalExportTxtBtn" class="btn-secondary" type="button">
+            Скачать .txt
+          </button>
+          <button id="modalCloseBtn" class="btn-primary" type="button" style="padding: 6px 12px; font-size: 12.5px;">
+            Закрыть
+          </button>
+        </div>
+      </div>
+      <div id="modalBody" class="modal-body md-content"></div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = "http://127.0.0.1:8000";
 
@@ -797,6 +1054,7 @@
       timerId: null,
       startedAt: 0,
       lastResult: "",
+      currentExport: null,
       apiOnline: false,
     };
 
@@ -815,8 +1073,19 @@
       loadingIndicator: document.getElementById("loadingIndicator"),
       loadingText: document.getElementById("loadingText"),
       elapsedBadge: document.getElementById("elapsedBadge"),
+      expandBtn: document.getElementById("expandBtn"),
       copyBtn: document.getElementById("copyBtn"),
+      exportMdBtn: document.getElementById("exportMdBtn"),
+      exportTxtBtn: document.getElementById("exportTxtBtn"),
       outputBox: document.getElementById("outputBox"),
+      outputModal: document.getElementById("outputModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalElapsed: document.getElementById("modalElapsed"),
+      modalBody: document.getElementById("modalBody"),
+      modalCopyBtn: document.getElementById("modalCopyBtn"),
+      modalExportMdBtn: document.getElementById("modalExportMdBtn"),
+      modalExportTxtBtn: document.getElementById("modalExportTxtBtn"),
+      modalCloseBtn: document.getElementById("modalCloseBtn"),
       historyCount: document.getElementById("historyCount"),
       historyList: document.getElementById("historyList"),
       refreshHistoryBtn: document.getElementById("refreshHistoryBtn"),
@@ -944,23 +1213,211 @@
       }
     }
 
+    function escapeHtml(text) {
+      return String(text || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isSafeHttpUrl(url) {
+      return /^https?:\/\//i.test(url);
+    }
+
+    function formatInlineMarkdown(rawLine) {
+      const codeSpans = [];
+      let escaped = escapeHtml(rawLine);
+
+      // Protect inline code spans
+      escaped = escaped.replace(/`([^`\n]+)`/g, (_match, code) => {
+        const idx = codeSpans.push(`<code class="md-inline-code">${code}</code>`) - 1;
+        return `\u0000CODE${idx}\u0000`;
+      });
+
+      const linkPlaceholders = [];
+      // Markdown links [label](https://...)
+      escaped = escaped.replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi,
+        (match, label, url) => {
+          const cleanUrl = url.replace(/&amp;/g, "&");
+          if (!isSafeHttpUrl(cleanUrl)) return match;
+          const idx =
+            linkPlaceholders.push(
+              `<a class="md-link" href="${escapeHtml(cleanUrl)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+            ) - 1;
+          return `\u0000LINK${idx}\u0000`;
+        }
+      );
+
+      // Bare URLs https://... or http://...
+      escaped = escaped.replace(/(https?:\/\/[^\s<>"')\]]+)/gi, (rawUrl) => {
+        let url = rawUrl;
+        let trailing = "";
+        while (url.length > 0 && /[.,;:!?]$/.test(url)) {
+          trailing = url.slice(-1) + trailing;
+          url = url.slice(0, -1);
+        }
+        const decoded = url.replace(/&amp;/g, "&");
+        if (!isSafeHttpUrl(decoded)) return rawUrl;
+        const idx =
+          linkPlaceholders.push(
+            `<a class="md-link" href="${escapeHtml(decoded)}" target="_blank" rel="noopener noreferrer">${url}</a>`
+          ) - 1;
+        return `\u0000LINK${idx}\u0000${trailing}`;
+      });
+
+      // Bold **...**
+      escaped = escaped.replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>");
+
+      // Restore links and inline code
+      escaped = escaped.replace(/\u0000LINK(\d+)\u0000/g, (_m, i) => linkPlaceholders[Number(i)] || "");
+      escaped = escaped.replace(/\u0000CODE(\d+)\u0000/g, (_m, i) => codeSpans[Number(i)] || "");
+
+      return escaped;
+    }
+
+    function renderMarkdownToHtml(rawText) {
+      const normalized = String(rawText || "").replace(/\r\n/g, "\n");
+      const codeBlocks = [];
+
+      const withoutCode = normalized.replace(
+        /```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g,
+        (_match, code) => {
+          const idx =
+            codeBlocks.push(
+              `<pre class="md-pre"><code>${escapeHtml(code.replace(/\n$/, ""))}</code></pre>`
+            ) - 1;
+          return `\n\u0000BLOCK${idx}\u0000\n`;
+        }
+      );
+
+      const lines = withoutCode.split("\n");
+      const htmlParts = [];
+      let listType = null;
+      let paragraphLines = [];
+
+      function flushParagraph() {
+        if (!paragraphLines.length) return;
+        htmlParts.push(`<p class="md-p">${paragraphLines.map(formatInlineMarkdown).join("<br>")}</p>`);
+        paragraphLines = [];
+      }
+
+      function closeList() {
+        if (!listType) return;
+        htmlParts.push(`</${listType}>`);
+        listType = null;
+      }
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+
+        const blockMatch = trimmed.match(/^\u0000BLOCK(\d+)\u0000$/);
+        if (blockMatch) {
+          flushParagraph();
+          closeList();
+          htmlParts.push(codeBlocks[Number(blockMatch[1])] || "");
+          continue;
+        }
+
+        if (!trimmed) {
+          flushParagraph();
+          closeList();
+          continue;
+        }
+
+        if (/^(?:---|\*\*\*|___)$/.test(trimmed)) {
+          flushParagraph();
+          closeList();
+          htmlParts.push('<hr class="md-hr">');
+          continue;
+        }
+
+        const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
+        if (headingMatch) {
+          flushParagraph();
+          closeList();
+          const level = headingMatch[1].length;
+          htmlParts.push(`<h${level} class="md-h${level}">${formatInlineMarkdown(headingMatch[2])}</h${level}>`);
+          continue;
+        }
+
+        const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+          flushParagraph();
+          if (listType !== "ul") {
+            closeList();
+            htmlParts.push('<ul class="md-list">');
+            listType = "ul";
+          }
+          htmlParts.push(`<li>${formatInlineMarkdown(ulMatch[1])}</li>`);
+          continue;
+        }
+
+        const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+        if (olMatch) {
+          flushParagraph();
+          if (listType !== "ol") {
+            closeList();
+            htmlParts.push('<ol class="md-list">');
+            listType = "ol";
+          }
+          htmlParts.push(`<li>${formatInlineMarkdown(olMatch[1])}</li>`);
+          continue;
+        }
+
+        closeList();
+        paragraphLines.push(line);
+      }
+
+      flushParagraph();
+      closeList();
+
+      return htmlParts.join("\n");
+    }
+
+    function renderMarkdownInto(container, rawText) {
+      container.classList.add("md-content");
+      container.innerHTML = renderMarkdownToHtml(rawText);
+    }
+
+    function updateResultActionButtons() {
+      const hasResult = Boolean(state.lastResult && state.lastResult.trim());
+      el.expandBtn.disabled = !hasResult;
+      el.copyBtn.disabled = !hasResult;
+      el.exportMdBtn.disabled = !hasResult || !state.currentExport;
+      el.exportTxtBtn.disabled = !hasResult || !state.currentExport;
+    }
+
     function setOutput(text, isEmpty = false) {
       state.lastResult = isEmpty ? "" : text;
-      el.outputBox.textContent = text;
+      if (isEmpty) {
+        state.currentExport = null;
+        el.outputBox.classList.remove("md-content");
+        el.outputBox.textContent = text;
+      } else {
+        renderMarkdownInto(el.outputBox, text);
+      }
       el.outputBox.classList.toggle("empty", isEmpty);
-      el.copyBtn.disabled = isEmpty || !text;
+      updateResultActionButtons();
     }
 
     function setPipelineOutput(steps, combinedText) {
       state.lastResult = combinedText || "";
       el.outputBox.textContent = "";
-      el.outputBox.classList.remove("empty");
+      el.outputBox.classList.remove("empty", "md-content");
 
       if (!Array.isArray(steps) || !steps.length) {
         setOutput(combinedText || "Конвейер вернул пустой результат.", !combinedText);
         return;
       }
 
+      el.outputBox.appendChild(buildPipelineStepsElement(steps));
+      updateResultActionButtons();
+    }
+
+    function buildPipelineStepsElement(steps) {
       const list = document.createElement("div");
       list.className = "step-list";
 
@@ -986,15 +1443,52 @@
 
         const body = document.createElement("div");
         body.className = "step-body";
-        body.textContent = step.result || "Пустой ответ.";
+        renderMarkdownInto(body, step.result || "Пустой ответ.");
 
         card.appendChild(header);
         card.appendChild(body);
         list.appendChild(card);
       });
 
-      el.outputBox.appendChild(list);
-      el.copyBtn.disabled = !state.lastResult;
+      return list;
+    }
+
+    function openOutputModal() {
+      if (!state.lastResult) return;
+      const meta = state.currentExport;
+      el.modalTitle.textContent = meta
+        ? `AiOffice — ${meta.agent_name || meta.agent || "Ответ"}`
+        : el.selectedName.textContent || "Ответ";
+
+      if (meta && typeof meta.duration_sec === "number") {
+        el.modalElapsed.textContent = `${meta.duration_sec.toFixed(1)} с`;
+        el.modalElapsed.classList.remove("hidden");
+      } else {
+        el.modalElapsed.classList.add("hidden");
+      }
+
+      el.modalBody.textContent = "";
+      if (meta && Array.isArray(meta.steps) && meta.steps.length) {
+        el.modalBody.classList.remove("md-content");
+        el.modalBody.appendChild(buildPipelineStepsElement(meta.steps));
+      } else {
+        renderMarkdownInto(el.modalBody, state.lastResult);
+      }
+
+      el.outputModal.classList.remove("hidden");
+      document.body.classList.add("modal-open");
+      el.modalBody.scrollTop = 0;
+    }
+
+    function closeOutputModal() {
+      if (el.outputModal.classList.contains("hidden")) return;
+      el.outputModal.classList.add("hidden");
+      document.body.classList.remove("modal-open");
+    }
+
+    function setCurrentExport(meta) {
+      state.currentExport = meta || null;
+      updateResultActionButtons();
     }
 
     async function checkHealth() {
@@ -1075,6 +1569,19 @@
         setPipelineOutput(item.steps, resultText);
       } else {
         setOutput(resultText || "Пустой ответ.", !resultText);
+      }
+      if (resultText) {
+        setCurrentExport({
+          agent: item.agent || "agent",
+          agent_name: item.agent_name || item.agent || "Агент",
+          timestamp: item.timestamp || new Date().toISOString(),
+          duration_sec: typeof item.duration_sec === "number" ? item.duration_sec : null,
+          task: item.task || "",
+          result: resultText,
+          steps: Array.isArray(item.steps) ? item.steps : null,
+        });
+      } else {
+        setCurrentExport(null);
       }
       if (typeof item.duration_sec === "number") {
         el.elapsedBadge.textContent = `${item.duration_sec.toFixed(1)} с`;
@@ -1254,12 +1761,27 @@
           throw new Error(detail);
         }
 
-        const elapsed =
+        const elapsedValue =
           typeof data?.duration_sec === "number"
-            ? data.duration_sec.toFixed(1)
-            : ((Date.now() - state.startedAt) / 1000).toFixed(1);
+            ? data.duration_sec
+            : Number(((Date.now() - state.startedAt) / 1000).toFixed(1));
+        const elapsed = elapsedValue.toFixed(1);
         const resultText = data && typeof data.result === "string" ? data.result : "";
         setOutput(resultText || "Модель вернула пустой ответ.", !resultText);
+        if (resultText) {
+          const selectedAgent = state.agents.find((a) => a.id === state.selectedAgentId);
+          setCurrentExport({
+            agent: data?.agent || state.selectedAgentId || "agent",
+            agent_name: data?.agent_name || selectedAgent?.name || state.selectedAgentId || "Агент",
+            timestamp: data?.timestamp || new Date().toISOString(),
+            duration_sec: elapsedValue,
+            task: data?.task || task,
+            result: resultText,
+            steps: null,
+          });
+        } else {
+          setCurrentExport(null);
+        }
         el.elapsedBadge.textContent = `${elapsed} с`;
         el.elapsedBadge.classList.remove("hidden");
         state.selectedHistoryId = data && data.id ? data.id : null;
@@ -1278,7 +1800,7 @@
       }
     }
 
-    async function copyResult() {
+    async function copyResult(targetBtn = el.copyBtn) {
       if (!state.lastResult) return;
       let copied = false;
 
@@ -1307,10 +1829,10 @@
         document.body.removeChild(temp);
       }
 
-      const original = el.copyBtn.textContent;
-      el.copyBtn.textContent = copied ? "Скопировано!" : "Не удалось";
+      const original = targetBtn.textContent;
+      targetBtn.textContent = copied ? "Скопировано!" : "Не удалось";
       setTimeout(() => {
-        el.copyBtn.textContent = original;
+        targetBtn.textContent = original;
       }, 1600);
     }
 
@@ -1353,12 +1875,27 @@
           throw new Error(detail);
         }
 
-        const elapsed =
+        const elapsedValue =
           typeof data?.duration_sec === "number"
-            ? data.duration_sec.toFixed(1)
-            : ((Date.now() - state.startedAt) / 1000).toFixed(1);
+            ? data.duration_sec
+            : Number(((Date.now() - state.startedAt) / 1000).toFixed(1));
+        const elapsed = elapsedValue.toFixed(1);
         const resultText = data && typeof data.result === "string" ? data.result : "";
-        setPipelineOutput(data?.steps || [], resultText);
+        const steps = Array.isArray(data?.steps) ? data.steps : [];
+        setPipelineOutput(steps, resultText);
+        if (resultText) {
+          setCurrentExport({
+            agent: data?.agent || "pipeline",
+            agent_name: data?.agent_name || "Конвейер: Скаут → Копирайтер → Аудитор",
+            timestamp: data?.timestamp || new Date().toISOString(),
+            duration_sec: elapsedValue,
+            task: data?.task || task,
+            result: resultText,
+            steps: steps.length ? steps : null,
+          });
+        } else {
+          setCurrentExport(null);
+        }
         el.elapsedBadge.textContent = `${elapsed} с`;
         el.elapsedBadge.classList.remove("hidden");
         state.selectedHistoryId = data && data.id ? data.id : null;
@@ -1377,9 +1914,148 @@
       }
     }
 
+    function sanitizeFilenamePart(value) {
+      const cleaned = String(value || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      return cleaned || "agent";
+    }
+
+    function formatFilenameTimestamp(isoString) {
+      const date = isoString ? new Date(isoString) : new Date();
+      const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+      const pad = (n) => String(n).padStart(2, "0");
+      const year = safeDate.getFullYear();
+      const month = pad(safeDate.getMonth() + 1);
+      const day = pad(safeDate.getDate());
+      const hours = pad(safeDate.getHours());
+      const minutes = pad(safeDate.getMinutes());
+      return `${year}-${month}-${day}_${hours}-${minutes}`;
+    }
+
+    function formatExportDate(isoString) {
+      const date = isoString ? new Date(isoString) : new Date();
+      const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+      return safeDate.toLocaleString("ru-RU", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    }
+
+    function formatMarkdownExport(meta) {
+      const title = meta.agent_name || meta.agent || "Агент";
+      const lines = [
+        `# AiOffice — ${title}`,
+        "",
+        `- **Дата:** ${formatExportDate(meta.timestamp)}`,
+      ];
+      if (typeof meta.duration_sec === "number") {
+        lines.push(`- **Длительность:** ${meta.duration_sec.toFixed(1)} с`);
+      }
+      lines.push("", "## Задача", "", (meta.task || "").trim(), "", "## Результат", "");
+
+      if (Array.isArray(meta.steps) && meta.steps.length) {
+        meta.steps.forEach((step, index) => {
+          const stepName = step.agent_name || step.agent || "Агент";
+          const stepDur =
+            typeof step.duration_sec === "number"
+              ? ` (${step.duration_sec.toFixed(1)} с)`
+              : "";
+          lines.push(`### Шаг ${index + 1}. ${stepName}${stepDur}`, "");
+          lines.push((step.result || "").trim(), "");
+        });
+      } else {
+        lines.push((meta.result || "").trim(), "");
+      }
+
+      return lines.join("\n").trimEnd() + "\n";
+    }
+
+    function formatPlainTextExport(meta) {
+      const title = meta.agent_name || meta.agent || "Агент";
+      const lineHeavy = "=".repeat(60);
+      const lineLight = "-".repeat(60);
+      const lines = [
+        `AiOffice — ${title}`,
+        `Дата: ${formatExportDate(meta.timestamp)}`,
+      ];
+      if (typeof meta.duration_sec === "number") {
+        lines.push(`Длительность: ${meta.duration_sec.toFixed(1)} с`);
+      }
+      lines.push(lineHeavy, "", "ЗАДАЧА", lineLight, (meta.task || "").trim(), "");
+      lines.push("РЕЗУЛЬТАТ", lineLight);
+
+      if (Array.isArray(meta.steps) && meta.steps.length) {
+        meta.steps.forEach((step, index) => {
+          const stepName = step.agent_name || step.agent || "Агент";
+          const stepDur =
+            typeof step.duration_sec === "number"
+              ? ` (${step.duration_sec.toFixed(1)} с)`
+              : "";
+          if (index > 0) lines.push("");
+          lines.push(`Шаг ${index + 1}. ${stepName}${stepDur}`, lineLight);
+          lines.push((step.result || "").trim());
+        });
+      } else {
+        lines.push((meta.result || "").trim());
+      }
+
+      return lines.join("\n").trimEnd() + "\n";
+    }
+
+    function downloadExport(ext) {
+      const meta = state.currentExport;
+      if (!meta || !state.lastResult) return;
+
+      const isMarkdown = ext === "md";
+      const content = isMarkdown
+        ? formatMarkdownExport(meta)
+        : formatPlainTextExport(meta);
+      const mimeType = isMarkdown
+        ? "text/markdown;charset=utf-8"
+        : "text/plain;charset=utf-8";
+
+      const safeAgent = sanitizeFilenamePart(meta.agent);
+      const stamp = formatFilenameTimestamp(meta.timestamp);
+      const filename = `aioffice_${safeAgent}_${stamp}.${ext}`;
+
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     el.sendBtn.addEventListener("click", sendTask);
     el.pipelineBtn.addEventListener("click", runPipeline);
-    el.copyBtn.addEventListener("click", copyResult);
+    el.expandBtn.addEventListener("click", openOutputModal);
+    el.copyBtn.addEventListener("click", () => copyResult(el.copyBtn));
+    el.exportMdBtn.addEventListener("click", () => downloadExport("md"));
+    el.exportTxtBtn.addEventListener("click", () => downloadExport("txt"));
+    el.modalCopyBtn.addEventListener("click", () => copyResult(el.modalCopyBtn));
+    el.modalExportMdBtn.addEventListener("click", () => downloadExport("md"));
+    el.modalExportTxtBtn.addEventListener("click", () => downloadExport("txt"));
+    el.modalCloseBtn.addEventListener("click", closeOutputModal);
+    el.outputModal.addEventListener("click", (event) => {
+      if (event.target === el.outputModal) {
+        closeOutputModal();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        closeOutputModal();
+      }
+    });
     el.refreshBtn.addEventListener("click", initialize);
     el.refreshHistoryBtn.addEventListener("click", loadHistory);
     el.taskInput.addEventListener("keydown", (event) => {
