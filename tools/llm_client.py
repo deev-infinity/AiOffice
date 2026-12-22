@@ -9,7 +9,7 @@ load_dotenv()
 
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 DEFAULT_OLLAMA_MODEL = "qwen2.5:7b"
-REQUEST_TIMEOUT_SECONDS = 120
+REQUEST_TIMEOUT_SECONDS = 300
 
 
 def ask_llm(system_prompt: str, user_prompt: str) -> str:
