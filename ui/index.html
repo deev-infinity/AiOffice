@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AiOffice — Локальная команда AI-агентов</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --bg-sidebar: #11161f;
+      --surface: #161c26;
+      --surface-hover: #1d2532;
+      --surface-input: #0f141c;
+      --border: #252f3f;
+      --border-strong: #344156;
+      --text: #e6edf3;
+      --text-muted: #8b98ab;
+      --accent: #6366f1;
+      --accent-hover: #7578f5;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --err-bg: rgba(239, 68, 68, 0.11);
+      --err-border: rgba(239, 68, 68, 0.35);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 18px 14px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+      gap: 10px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+    }
+
+    .status-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--warn);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+    }
+
+    .status-dot.online {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+
+    .status-dot.offline {
+      background: var(--err);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .sidebar-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 6px;
+      margin-bottom: -6px;
+    }
+
+    .agents-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .agent-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 10px 11px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-family: inherit;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .agent-item:hover {
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .agent-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(99, 102, 241, 0.55);
+    }
+
+    .agent-item:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .agent-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .agent-item.active .agent-index {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .agent-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .agent-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .agent-role-short {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .sidebar-empty {
+      padding: 14px 10px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 8px 6px 0;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      max-width: 1020px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .agent-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+    }
+
+    .agent-header-top {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .agent-header h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .agent-badge {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #c7d2fe;
+      background: var(--accent-soft);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .agent-header p {
+      margin: 8px 0 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 124px;
+      resize: vertical;
+      background: var(--surface-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea::placeholder {
+      color: #627084;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.22);
+    }
+
+    textarea:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.08s;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-input);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: #46556e;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .loading-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: #fbbf24;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(251, 191, 36, 0.25);
+      border-top-color: #fbbf24;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .error-banner {
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: #fecaca;
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .error-banner code {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fee2e2;
+    }
+
+    .output-box {
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      min-height: 180px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+
+    .output-box.empty {
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13.5px;
+    }
+
+    .elapsed-badge {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface-input);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .agents-list {
+        max-height: 240px;
+      }
+
+      .workspace {
+        padding: 18px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <span class="brand-mark">AI</span>
+          <span>AiOffice</span>
+        </div>
+      </div>
+
+      <div class="status-bar" aria-live="polite">
+        <div class="status-info">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="statusText">Проверка API…</span>
+        </div>
+        <button id="refreshBtn" class="icon-btn" type="button" title="Обновить статус и список агентов">
+          Обновить
+        </button>
+      </div>
+
+      <div class="sidebar-label">Агенты (8)</div>
+      <div id="agentsList" class="agents-list">
+        <div class="sidebar-empty">Загрузка списка агентов…</div>
+      </div>
+
+      <div class="sidebar-footer">API: http://127.0.0.1:8000</div>
+    </aside>
+
+    <main class="workspace">
+      <section class="agent-header">
+        <div class="agent-header-top">
+          <h1 id="selectedName">Выберите агента</h1>
+          <span id="selectedId" class="agent-badge hidden"></span>
+        </div>
+        <p id="selectedRole">После подключения к локальному API выберите агента в списке слева.</p>
+      </section>
+
+      <div id="globalError" class="error-banner hidden" role="alert"></div>
+
+      <section class="card">
+        <div class="card-header">
+          <label class="card-title" for="taskInput">Задача для агента</label>
+          <span class="hint">Cmd/Ctrl + Enter — отправить</span>
+        </div>
+        <textarea
+          id="taskInput"
+          placeholder="Опишите задачу, например: «Предложи 3 типа компаний в США, которым нужен сайт или AI-автоматизация»"
+        ></textarea>
+        <div class="actions">
+          <button id="sendBtn" class="btn-primary" type="button" disabled>
+            Отправить задачу
+          </button>
+          <div id="loadingIndicator" class="loading-row hidden" aria-live="polite">
+            <span class="spinner"></span>
+            <span id="loadingText">Генерация ответа… 0 с</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>Ответ</span>
+            <span id="elapsedBadge" class="elapsed-badge hidden"></span>
+          </div>
+          <button id="copyBtn" class="btn-secondary" type="button" disabled>
+            Копировать
+          </button>
+        </div>
+        <div id="outputBox" class="output-box empty">
+          Здесь появится результат работы выбранного агента.
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8000";
+
+    const state = {
+      agents: [],
+      selectedAgentId: null,
+      isRunning: false,
+      timerId: null,
+      startedAt: 0,
+      lastResult: "",
+      apiOnline: false,
+    };
+
+    const el = {
+      statusDot: document.getElementById("statusDot"),
+      statusText: document.getElementById("statusText"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      agentsList: document.getElementById("agentsList"),
+      selectedName: document.getElementById("selectedName"),
+      selectedId: document.getElementById("selectedId"),
+      selectedRole: document.getElementById("selectedRole"),
+      globalError: document.getElementById("globalError"),
+      taskInput: document.getElementById("taskInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      loadingIndicator: document.getElementById("loadingIndicator"),
+      loadingText: document.getElementById("loadingText"),
+      elapsedBadge: document.getElementById("elapsedBadge"),
+      copyBtn: document.getElementById("copyBtn"),
+      outputBox: document.getElementById("outputBox"),
+    };
+
+    function showError(message, showCmdHint = false) {
+      el.globalError.textContent = message;
+      if (showCmdHint) {
+        const br = document.createElement("br");
+        const prefix = document.createTextNode("Запустите сервер командой: ");
+        const code = document.createElement("code");
+        code.textContent = ".venv/bin/uvicorn api:app --host 127.0.0.1 --port 8000";
+        el.globalError.appendChild(br);
+        el.globalError.appendChild(prefix);
+        el.globalError.appendChild(code);
+      }
+      el.globalError.classList.remove("hidden");
+    }
+
+    function clearError() {
+      el.globalError.classList.add("hidden");
+      el.globalError.textContent = "";
+    }
+
+    function setApiStatus(mode, text) {
+      el.statusDot.classList.remove("online", "offline");
+      if (mode === "online") el.statusDot.classList.add("online");
+      if (mode === "offline") el.statusDot.classList.add("offline");
+      el.statusText.textContent = text;
+      state.apiOnline = mode === "online";
+      updateSendButtonState();
+    }
+
+    function updateSendButtonState() {
+      el.sendBtn.disabled = state.isRunning || !state.selectedAgentId || !state.apiOnline;
+    }
+
+    function selectAgent(agentId) {
+      const agent = state.agents.find((item) => item.id === agentId);
+      if (!agent) return;
+      state.selectedAgentId = agent.id;
+      el.selectedName.textContent = agent.name;
+      el.selectedId.textContent = agent.id;
+      el.selectedId.classList.remove("hidden");
+      el.selectedRole.textContent = agent.role;
+
+      const buttons = el.agentsList.querySelectorAll(".agent-item");
+      buttons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.agentId === agent.id);
+      });
+      updateSendButtonState();
+    }
+
+    function renderAgents() {
+      el.agentsList.textContent = "";
+      if (!state.agents.length) {
+        const empty = document.createElement("div");
+        empty.className = "sidebar-empty";
+        empty.textContent = "Список агентов недоступен. Убедитесь, что API-сервер запущен, и нажмите «Обновить».";
+        el.agentsList.appendChild(empty);
+        return;
+      }
+
+      state.agents.forEach((agent, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "agent-item";
+        btn.dataset.agentId = agent.id;
+        if (agent.id === state.selectedAgentId) {
+          btn.classList.add("active");
+        }
+        btn.disabled = state.isRunning;
+
+        const badge = document.createElement("span");
+        badge.className = "agent-index";
+        badge.textContent = String(index + 1);
+
+        const meta = document.createElement("div");
+        meta.className = "agent-meta";
+
+        const name = document.createElement("div");
+        name.className = "agent-name";
+        name.textContent = agent.name;
+
+        const role = document.createElement("div");
+        role.className = "agent-role-short";
+        role.textContent = agent.role;
+
+        meta.appendChild(name);
+        meta.appendChild(role);
+        btn.appendChild(badge);
+        btn.appendChild(meta);
+        btn.addEventListener("click", () => selectAgent(agent.id));
+
+        el.agentsList.appendChild(btn);
+      });
+    }
+
+    function setRunning(running) {
+      state.isRunning = running;
+      el.taskInput.disabled = running;
+      el.refreshBtn.disabled = running;
+      el.agentsList.querySelectorAll(".agent-item").forEach((btn) => {
+        btn.disabled = running;
+      });
+      updateSendButtonState();
+
+      if (running) {
+        state.startedAt = Date.now();
+        el.loadingText.textContent = "Генерация ответа… 0 с";
+        el.loadingIndicator.classList.remove("hidden");
+        el.elapsedBadge.classList.add("hidden");
+        if (state.timerId) clearInterval(state.timerId);
+        state.timerId = setInterval(() => {
+          const seconds = Math.floor((Date.now() - state.startedAt) / 1000);
+          el.loadingText.textContent = `Генерация ответа… ${seconds} с`;
+        }, 1000);
+      } else {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        el.loadingIndicator.classList.add("hidden");
+      }
+    }
+
+    function setOutput(text, isEmpty = false) {
+      state.lastResult = isEmpty ? "" : text;
+      el.outputBox.textContent = text;
+      el.outputBox.classList.toggle("empty", isEmpty);
+      el.copyBtn.disabled = isEmpty || !text;
+    }
+
+    async function checkHealth() {
+      setApiStatus("checking", "Проверка API…");
+      try {
+        const res = await fetch(`${API_BASE}/health`);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        if (data && data.status === "ok") {
+          setApiStatus("online", "API онлайн");
+          return true;
+        }
+        setApiStatus("offline", "API ответил с ошибкой");
+        return false;
+      } catch (_err) {
+        setApiStatus("offline", "API недоступен");
+        return false;
+      }
+    }
+
+    async function loadAgents() {
+      try {
+        const res = await fetch(`${API_BASE}/agents`);
+        if (!res.ok) {
+          throw new Error(`Сервер вернул ошибку HTTP ${res.status}.`);
+        }
+        const data = await res.json();
+        if (!Array.isArray(data)) {
+          throw new Error("Некорректный формат ответа от /agents.");
+        }
+        state.agents = data;
+        renderAgents();
+        if (state.agents.length) {
+          const exists = state.agents.some((a) => a.id === state.selectedAgentId);
+          selectAgent(exists ? state.selectedAgentId : state.agents[0].id);
+        }
+        return true;
+      } catch (err) {
+        state.agents = [];
+        renderAgents();
+        showError(
+          `Не удалось загрузить список агентов (${err.message || "нет связи с сервером"}).`,
+          true
+        );
+        return false;
+      }
+    }
+
+    async function initialize() {
+      clearError();
+      const online = await checkHealth();
+      if (!online) {
+        state.agents = [];
+        renderAgents();
+        showError("Локальный API-сервер AiOffice сейчас не запущен или недоступен.", true);
+        return;
+      }
+      await loadAgents();
+    }
+
+    async function sendTask() {
+      if (state.isRunning) return;
+      clearError();
+
+      if (!state.selectedAgentId) {
+        showError("Сначала выберите агента в списке слева.");
+        return;
+      }
+
+      const task = el.taskInput.value.trim();
+      if (!task) {
+        showError("Введите текст задачи перед отправкой.");
+        el.taskInput.focus();
+        return;
+      }
+
+      setRunning(true);
+      setOutput("Локальная модель обрабатывает задачу… Это может занять 30–100 секунд.", true);
+
+      try {
+        const res = await fetch(`${API_BASE}/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            agent: state.selectedAgentId,
+            task,
+          }),
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (_parseErr) {
+          data = null;
+        }
+
+        if (!res.ok) {
+          const detail = data && data.detail ? data.detail : `HTTP ${res.status}`;
+          throw new Error(detail);
+        }
+
+        const elapsed = ((Date.now() - state.startedAt) / 1000).toFixed(1);
+        const resultText = data && typeof data.result === "string" ? data.result : "";
+        setOutput(resultText || "Модель вернула пустой ответ.", !resultText);
+        el.elapsedBadge.textContent = `${elapsed} с`;
+        el.elapsedBadge.classList.remove("hidden");
+      } catch (err) {
+        const msg = err && err.message ? err.message : "неизвестная ошибка";
+        if (err instanceof TypeError) {
+          setApiStatus("offline", "API недоступен");
+          showError("Потеряна связь с локальным API-сервером AiOffice.", true);
+        } else {
+          showError(`Ошибка при выполнении задачи: ${msg}`);
+        }
+        setOutput("Не удалось получить ответ. Проверьте сообщение об ошибке выше.", true);
+      } finally {
+        setRunning(false);
+      }
+    }
+
+    async function copyResult() {
+      if (!state.lastResult) return;
+      let copied = false;
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(state.lastResult);
+          copied = true;
+        } catch (_err) {
+          copied = false;
+        }
+      }
+
+      if (!copied) {
+        const temp = document.createElement("textarea");
+        temp.value = state.lastResult;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.focus();
+        temp.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch (_err) {
+          copied = false;
+        }
+        document.body.removeChild(temp);
+      }
+
+      const original = el.copyBtn.textContent;
+      el.copyBtn.textContent = copied ? "Скопировано!" : "Не удалось";
+      setTimeout(() => {
+        el.copyBtn.textContent = original;
+      }, 1600);
+    }
+
+    el.sendBtn.addEventListener("click", sendTask);
+    el.copyBtn.addEventListener("click", copyResult);
+    el.refreshBtn.addEventListener("click", initialize);
+    el.taskInput.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        sendTask();
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", initialize);
+  </script>
+</body>
+</html>
